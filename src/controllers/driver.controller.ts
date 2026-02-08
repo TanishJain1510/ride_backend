@@ -5,7 +5,45 @@ import { DriverStatus } from '../types';
 import { CacheService } from '../services/cache.service';
 
 export class DriverController {
-  async updateLocation(req: Request, res: Response): Promise<void> {
+  getAvailableRides = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { id } = req.params;
+
+      const driver = await query(
+        'SELECT current_latitude, current_longitude FROM drivers WHERE id = $1',
+        [id]
+      );
+
+      if (driver.rows.length === 0) {
+        res.status(404).json({ error: 'Driver not found' });
+        return;
+      }
+
+      const { current_latitude, current_longitude } = driver.rows[0];
+
+      const rides = await query(
+        `SELECT * FROM rides 
+         WHERE status IN ('REQUESTED', 'SEARCHING')
+         AND pickup_latitude BETWEEN $1 AND $2
+         AND pickup_longitude BETWEEN $3 AND $4
+         ORDER BY requested_at ASC
+         LIMIT 10`,
+        [
+          parseFloat(current_latitude) - 0.1,
+          parseFloat(current_latitude) + 0.1,
+          parseFloat(current_longitude) - 0.1,
+          parseFloat(current_longitude) + 0.1
+        ]
+      );
+
+      res.status(200).json({ rides: rides.rows });
+    } catch (error) {
+      console.error('Get available rides error:', error);
+      res.status(500).json({ error: 'Failed to get available rides' });
+    }
+  }
+
+  updateLocation = async (req: Request, res: Response): Promise<void> => {
     try {
       const { id } = req.params;
       const { latitude, longitude } = req.body;
@@ -39,7 +77,7 @@ export class DriverController {
     }
   }
 
-  async acceptRide(req: Request, res: Response): Promise<void> {
+  acceptRide = async (req: Request, res: Response): Promise<void> => {
     try {
       const { id } = req.params;
       const { ride_id } = req.body;
@@ -108,7 +146,7 @@ export class DriverController {
     }
   }
 
-  async updateStatus(req: Request, res: Response): Promise<void> {
+  updateStatus = async (req: Request, res: Response): Promise<void> => {
     try {
       const { id } = req.params;
       const { status } = req.body;

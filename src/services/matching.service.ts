@@ -98,7 +98,7 @@ export class MatchingService {
   }
 
   async assignDriverToRide(rideId: string, driverId: string): Promise<boolean> {
-    const client = await query('BEGIN', []);
+    await query('BEGIN', []);
     
     try {
       const driverCheck = await query(

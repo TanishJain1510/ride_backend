@@ -1,5 +1,4 @@
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-CREATE EXTENSION IF NOT EXISTS "postgis";
 
 CREATE TYPE ride_status AS ENUM (
   'REQUESTED', 'SEARCHING', 'DRIVER_ASSIGNED', 
@@ -116,54 +115,14 @@ CREATE TABLE surge_areas (
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE INDEX idx_riders_email ON riders(email);
-CREATE INDEX idx_riders_phone ON riders(phone);
-
-CREATE INDEX idx_drivers_email ON drivers(email);
-CREATE INDEX idx_drivers_phone ON drivers(phone);
-CREATE INDEX idx_drivers_status ON drivers(status);
-CREATE INDEX idx_drivers_vehicle_type ON drivers(vehicle_type);
-CREATE INDEX idx_drivers_location ON drivers(current_latitude, current_longitude);
 CREATE INDEX idx_drivers_status_location ON drivers(status, current_latitude, current_longitude) 
   WHERE status = 'AVAILABLE';
 
-CREATE INDEX idx_rides_rider_id ON rides(rider_id);
-CREATE INDEX idx_rides_driver_id ON rides(driver_id);
-CREATE INDEX idx_rides_status ON rides(status);
 CREATE INDEX idx_rides_idempotency_key ON rides(idempotency_key);
-CREATE INDEX idx_rides_requested_at ON rides(requested_at DESC);
 CREATE INDEX idx_rides_status_requested ON rides(status, requested_at DESC);
 
-CREATE INDEX idx_payments_ride_id ON payments(ride_id);
-CREATE INDEX idx_payments_rider_id ON payments(rider_id);
-CREATE INDEX idx_payments_status ON payments(status);
 CREATE INDEX idx_payments_idempotency_key ON payments(idempotency_key);
 
-CREATE INDEX idx_driver_locations_driver_id ON driver_locations(driver_id);
-CREATE INDEX idx_driver_locations_timestamp ON driver_locations(timestamp DESC);
 CREATE INDEX idx_driver_locations_driver_timestamp ON driver_locations(driver_id, timestamp DESC);
 
 CREATE INDEX idx_surge_areas_area_id ON surge_areas(area_id);
-
-CREATE OR REPLACE FUNCTION update_updated_at_column()
-RETURNS TRIGGER AS $$
-BEGIN
-  NEW.updated_at = CURRENT_TIMESTAMP;
-  RETURN NEW;
-END;
-$$ language 'plpgsql';
-
-CREATE TRIGGER update_riders_updated_at BEFORE UPDATE ON riders
-  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
-
-CREATE TRIGGER update_drivers_updated_at BEFORE UPDATE ON drivers
-  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
-
-CREATE TRIGGER update_rides_updated_at BEFORE UPDATE ON rides
-  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
-
-CREATE TRIGGER update_payments_updated_at BEFORE UPDATE ON payments
-  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
-
-CREATE TRIGGER update_surge_areas_updated_at BEFORE UPDATE ON surge_areas
-  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

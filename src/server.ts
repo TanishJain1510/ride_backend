@@ -1,8 +1,6 @@
 import 'newrelic';
-import express, { Application, Request, Response, NextFunction } from 'express';
+import express, { Application, Request, Response } from 'express';
 import cors from 'cors';
-import helmet from 'helmet';
-import compression from 'compression';
 import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
 import dotenv from 'dotenv';
@@ -18,23 +16,16 @@ const app: Application = express();
 const httpServer = createServer(app);
 const io = new SocketIOServer(httpServer, {
   cors: {
-    origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
-    methods: ['GET', 'POST']
+    origin: "*"
   }
 });
-
 const PORT = process.env.PORT || 3000;
-
-app.use(helmet());
 app.use(cors({
-  origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
-  credentials: true
+  origin: "*"
 }));
-app.use(compression());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(morgan('combined'));
-
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 1000,
@@ -45,7 +36,7 @@ app.use('/v1/', limiter);
 
 app.use(routes);
 
-app.get('/health', async (req: Request, res: Response) => {
+app.get('/health', async (_req: Request, res: Response) => {
   try {
     await pool.query('SELECT 1');
     await redisClient.ping();
@@ -55,7 +46,7 @@ app.get('/health', async (req: Request, res: Response) => {
   }
 });
 
-app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
+app.use((err: Error, _req: Request, res: Response, _next: any) => {
   console.error('Unhandled error:', err);
   res.status(500).json({ error: 'Internal server error' });
 });
@@ -76,7 +67,7 @@ io.on('connection', (socket) => {
   });
 });
 
-export { io };
+
 
 httpServer.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
@@ -92,3 +83,5 @@ process.on('SIGTERM', async () => {
   await redisClient.quit();
   process.exit(0);
 });
+
+export { io };

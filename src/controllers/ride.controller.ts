@@ -1,11 +1,11 @@
 import { Request, Response } from 'express';
-import { query, getClient } from '../config/database';
+import { query } from '../config/database';
 import { CACHE_KEYS, CACHE_TTL } from '../config/redis';
 import { MatchingService } from '../services/matching.service';
 import { SurgeService } from '../services/surge.service';
 import { FareService } from '../services/fare.service';
 import { CacheService } from '../services/cache.service';
-import { RideStatus, RideTier, PaymentMethod } from '../types';
+import { RideStatus, RideTier } from '../types';
 import { v4 as uuidv4 } from 'uuid';
 
 const matchingService = new MatchingService();
@@ -13,7 +13,7 @@ const surgeService = new SurgeService();
 const fareService = new FareService();
 
 export class RideController {
-  async createRide(req: Request, res: Response): Promise<void> {
+  createRide = async (req: Request, res: Response): Promise<void> => {
     try {
       const {
         rider_id,
@@ -82,8 +82,10 @@ export class RideController {
           effectiveIdempotencyKey
         ]
       );
+      console.log(result.rows);
 
       const ride = this.formatRide(result.rows[0]);
+
 
       await CacheService.update(CACHE_KEYS.RIDE(rideId), ride, CACHE_TTL.RIDE_STATUS);
 
@@ -100,7 +102,7 @@ export class RideController {
     }
   }
 
-  async getRide(req: Request, res: Response): Promise<void> {
+  getRide = async (req: Request, res: Response): Promise<void> => {
     try {
       const { id } = req.params;
 

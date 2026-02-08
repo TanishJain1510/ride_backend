@@ -23,7 +23,7 @@ export class PaymentService {
       return existingPayment;
     }
 
-    const client = await query('BEGIN', []);
+    await query('BEGIN', []);
 
     try {
       const paymentId = uuidv4();
